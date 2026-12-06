@@ -67,8 +67,12 @@ python3 train_model.py --model bnn --epochs 10 --seed 35
 | **Mean ± std** | **97.90 ± 0.04** | **92.74 ± 0.36** | **5.16 ± 0.48** |
 
 ### Discussion
-The mean paired gap of 5.16 pp between the full-precision model and the BNN is greater than the value for each seed variation, which is observed as 0.04 pp for full-precision and 0.36 pp for BNN. This gap is noticeably larger than what was stated in the paper, where MNIST error rates are about 1.0–1.4% for BNNs (Hubara et al.). This discrepancy can be attributed to training differences, such as using fewer hidden units and training for only 10 epochs. 
+When we compare our baseline model to BNN, the full-precision baseline model reaches a mean test accuracy of 97.90 ± 0.04% compared to 92.74 ± 0.36% for the BNN model, resulting in a mean paired gap of 5.16 ± 0.48 percentage points (pp). This 5.16 pp gap is larger than the seed-to-seed standard deviation (seeds 25, 30, 35) within either model, which is observed as 0.04 pp for full-precision and 0.36 pp for BNN. Our BNN's 7.26% error rate is also higher than the paper’s MNIST error rate of 1.0 - 1.4% for BNNs (Hubara et al.). The paper’s MLP uses three hidden layers of 4,096 units and 1,000 training epochs while ours uses one 256-unit hidden layer and 10 epochs. This error rate discrepancy can be attributed to training differences, such as using fewer hidden units and training for only 10 epochs. This shows that BNNs can still learn effectively, but the paper’s claim about the accuracy gap does not hold at a smaller scale.
 
+<p align="center">
+  <img src="results/seed_25_learning_curves.png" alt="Learning Curves (Seed 25)" width="500">
+</p>
+The BNN's epoch-to-epoch learning curve exhibits fluctuations compared to the smooth convergence of the full-precision baseline. While the full-precision model steadily increases from 96.48% in epoch 1 to 97.95% by epoch 10, the BNN curve increases abruptly at epoch 5 before gradually reaching 92.23%. This behavior can be explained by how binarized weights and activations are restricted to discrete +1 and -1 values, causing test accuracy to be unsteady when there are small updates to the weights and sign flips. Additionally, the Straight-Through Estimator (STE) approximates gradients during optimization. 
 
 ## Efficiency Profile
 
@@ -97,10 +101,11 @@ These measurements are from a single run using seed 25.
 | Average CPU Utilization | 47.75% | 48.73% |
 | Trainable Parameters | 204,042 | 204,042 |
 
-The memory values reflect the amount of memory usage at the end of each epoch and do not represent the process's true peak memory. Since macOS has multi-cores usage, the average CPU utilization value is normalized by the total number of CPU cores on my computer. 
+All efficiency measurements were collected on a MacBook Pro using Python's time and psutil modules on MNIST inputs (28×28, batch size 100) with no warm-up runs. The training times are averaged over three runs (seeds 25, 30, 35). In the table, the memory values reflect the amount of memory usage at the end of each epoch rather than the process's true peak memory. Since macOS has multi-core usage, the average CPU utilization value is normalized by the total number of CPU cores on the machine.
 
 ### Discussion
-For both full-precision and BNN, the memory is almost the same, which is 355.01 MB for full-precision and 356.18 MB for BNN. BNN is approximately 11% slower on CPU. According to the paper, the speed depends on the XNOR bitwise kernels, but PyTorch CPU runtime uses floating-point matrix multiplications on binarized values. 
+For both full-precision and BNN, the memory is almost identical, at 355.01 MB for full-precision and 356.18 MB for BNN, since BNN still stores full-precision weights for gradient updates. On CPU, BNN is approximately 11% slower than the full-precision baseline. The paper's speedup was measured on custom XNOR bitwise kernels, but PyTorch CPU execution performs floating-point matrix multiplications on binarized values. This hardware limitation demonstrates that using BNN without specialized kernels on a standard CPU can result in lower accuracy and slower speed.
+
 
 
 ## Reference
